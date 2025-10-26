@@ -1,0 +1,85 @@
+import pygame
+import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation
+
+# ---------------- PYGAME SETUP ---------------- #
+pygame.init()
+screen = pygame.display.set_mode((600, 500))
+pygame.display.set_caption("Brain-Signal Controlled Simulator")
+
+# ---------------- VARIABLES ------------------ #
+focus_level = 0.5  # Simulated brain signal (0-1)
+signal_history = []  # Store signal values for graph
+clock = pygame.time.Clock()
+
+# Circle positions (multiple objects)
+circle_positions = [(150, 250), (300, 250), (450, 250)]
+
+# ---------------- MATPLOTLIB SETUP ------------- #
+plt.style.use('ggplot')  # Built-in style
+fig, ax = plt.subplots()
+ax.set_xlim(0, 100)
+ax.set_ylim(0, 1)
+ax.set_title("Simulated Brain Signal Over Time")
+ax.set_xlabel("Time")
+ax.set_ylabel("Focus Level")
+line, = ax.plot([], [])
+
+def update_graph(frame):
+    if len(signal_history) > 100:
+        data = signal_history[-100:]
+    else:
+        data = signal_history
+    line.set_data(range(len(data)), data)
+    return line,
+
+ani = FuncAnimation(fig, update_graph, interval=100)
+
+plt.ion()
+plt.show(block=False)
+
+# ---------------- MAIN LOOP ------------------ #
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        # Simulate brain signal with UP/DOWN keys
+        elif event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_UP:
+                focus_level += 0.05
+            elif event.key == pygame.K_DOWN:
+                focus_level -= 0.05
+
+    # Clamp focus_level between 0 and 1
+    focus_level = max(0, min(1, focus_level))
+
+    # Store signal history for graph
+    signal_history.append(focus_level)
+
+    # ---------------- DRAWING ------------------ #
+    screen.fill((0, 0, 0))  # Black background
+
+    # Draw multiple circles responding to focus_level
+    for pos in circle_positions:
+        radius = int(30 + focus_level * 70)  # Circle size depends on focus
+        # Color changes from green to red based on focus
+        color = (int(255 * (1 - focus_level)), int(255 * focus_level), 0)
+        pygame.draw.circle(screen, color, pos, radius)
+
+    # Display instructions
+    font = pygame.font.SysFont(None, 24)
+    instr1 = font.render("UP Arrow: Increase Focus", True, (255, 255, 255))
+    instr2 = font.render("DOWN Arrow: Decrease Focus", True, (255, 255, 255))
+    screen.blit(instr1, (10, 10))
+    screen.blit(instr2, (10, 35))
+
+    pygame.display.flip()
+
+    # Update the graph
+    plt.pause(0.001)
+
+    # Control frame rate
+    clock.tick(30)
+
+pygame.quit()
